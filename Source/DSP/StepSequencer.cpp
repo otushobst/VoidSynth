@@ -141,10 +141,12 @@ void StepSequencer::releaseActiveNote (int sampleOffset, juce::Array<Event>& eve
         return;
 
     Event e;
+    e.type = Event::Type::noteOff;
     e.sampleOffset = sampleOffset;
-    e.isNoteOn = false;
     e.note = activeNote;
     e.stepIndex = currentIndex;
+    e.curve = currentCurve;
+    e.stepVelocity = currentVelocity;
     events.add (e);
 
     noteActive = false;
@@ -165,10 +167,20 @@ void StepSequencer::triggerStep (int sampleOffset, juce::Array<Event>& events)
 
     const auto& step = steps[(size_t) currentIndex];
 
-    // The curve lane is published even for muted steps: it is a modulation
-    // lane in its own right, not a by-product of the note.
     currentCurve = step.curve;
     currentVelocity = step.velocity;
+
+    // The lanes advance even on muted steps, and the event carries their values
+    // so they land on the right sample rather than on a render-block boundary.
+    {
+        Event lanes;
+        lanes.type = Event::Type::stepAdvance;
+        lanes.sampleOffset = sampleOffset;
+        lanes.stepIndex = currentIndex;
+        lanes.curve = currentCurve;
+        lanes.stepVelocity = currentVelocity;
+        events.add (lanes);
+    }
 
     if (! step.enabled)
         return;
@@ -180,12 +192,14 @@ void StepSequencer::triggerStep (int sampleOffset, juce::Array<Event>& events)
     const int note = juce::jlimit (0, 127, base + step.note + octaveShift * 12);
 
     Event e;
+    e.type = Event::Type::noteOn;
     e.sampleOffset = sampleOffset;
-    e.isNoteOn = true;
     e.note = note;
     e.velocity = juce::jlimit (0.0f, 1.0f, step.velocity
                                              * (mode == SeqMode::run ? 1.0f : keyVelocity * 1.25f));
     e.stepIndex = currentIndex;
+    e.curve = currentCurve;
+    e.stepVelocity = currentVelocity;
     events.add (e);
 
     noteActive = true;

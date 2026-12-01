@@ -64,6 +64,7 @@ private:
         std::atomic<float>* fine     = nullptr;
         std::atomic<float>* shape    = nullptr;
         std::atomic<float>* modAmount = nullptr;
+        std::atomic<float>* sync     = nullptr;
         std::atomic<float>* level    = nullptr;
         std::atomic<float>* pan      = nullptr;
         std::atomic<float>* keyTrack = nullptr;

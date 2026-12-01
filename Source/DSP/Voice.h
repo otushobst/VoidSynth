@@ -29,6 +29,7 @@ struct OscParamSnapshot
     float   fineCents = 0.0f;
     float   shape     = 0.5f;
     float   modAmount = 0.0f;
+    float   sync      = 0.0f;
     float   level     = 0.0f;
     float   pan       = 0.0f;
     bool    keyTrack  = true;

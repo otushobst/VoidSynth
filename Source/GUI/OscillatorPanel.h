@@ -23,7 +23,7 @@ private:
     ChoiceStrip waveStrip;
     KnobControl octaveKnob, semiKnob, fineKnob;
     KnobControl shapeKnob, modKnob, levelKnob;
-    KnobControl panKnob;
+    KnobControl panKnob, syncKnob;
     ParamToggle keyTrackToggle;
 
     std::unique_ptr<juce::ParameterAttachment> typeAttachment;

@@ -216,6 +216,7 @@ void Voice::updateControlBlock (const GlobalParamSnapshot& g, const SharedModVal
         s.frequency = dsp::noteToHz (juce::jlimit (-36.0, 150.0, note));
         s.shape     = juce::jlimit (0.0f, 1.0f, p.shape + dst[oscDest (ModDest::osc1Shape, i)]);
         s.modAmount = juce::jlimit (0.0f, 1.0f, p.modAmount + dst[oscDest (ModDest::osc1Mod, i)]);
+        s.sync      = juce::jlimit (0.0f, 1.0f, p.sync + dst[oscDest (ModDest::osc1Sync, i)]);
 
         // Squaring the level gives a more usable taper than a straight fader.
         const float level = juce::jlimit (0.0f, 1.4f, p.level + dst[oscDest (ModDest::osc1Level, i)]);

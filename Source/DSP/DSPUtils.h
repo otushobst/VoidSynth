@@ -78,6 +78,20 @@ inline float polyBlep (double t, double dt) noexcept
     return 0.0f;
 }
 
+/** polyBlep with the post-discontinuity branch suppressed.
+
+    Used on the sample right after a hard-sync reset: the phase there looks as
+    though the oscillator had just wrapped, so the ordinary correction would
+    fire for a step that never happened. The sync step is corrected separately,
+    with its own measured amplitude. */
+inline float polyBlepWithoutLeadingStep (double t, double dt) noexcept
+{
+    if (dt <= 0.0 || t < dt)
+        return 0.0f;
+
+    return polyBlep (t, dt);
+}
+
 inline float polyBlamp (double t, double dt) noexcept
 {
     if (dt <= 0.0)

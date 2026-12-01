@@ -151,6 +151,11 @@ enum class ModDest
     pan,
     lfo1Rate,
     lfo2Rate,
+    // Appended rather than inserted: a choice parameter stores its index, so
+    // reordering this enum would silently rewrite every saved patch.
+    osc1Sync,
+    osc2Sync,
+    osc3Sync,
     numDests
 };
 
@@ -212,7 +217,8 @@ namespace choices
                  "Filter 1 Cutoff", "Filter 1 Reso", "Filter 1 Drive",
                  "Filter 2 Cutoff", "Filter 2 Reso", "Filter 2 Drive",
                  "Filter Balance", "Amp Level", "Pan",
-                 "LFO 1 Rate", "LFO 2 Rate" };
+                 "LFO 1 Rate", "LFO 2 Rate",
+                 "Osc 1 Sync", "Osc 2 Sync", "Osc 3 Sync" };
     }
 }
 
@@ -306,6 +312,9 @@ namespace pid
         inline constexpr const char* fine  = "fine";
         inline constexpr const char* shape = "shape";
         inline constexpr const char* modAmt = "mod";
+        // Not called `sync`: these names get pulled in with a using-directive,
+        // and POSIX already has a global ::sync().
+        inline constexpr const char* syncAmount = "sync";
         inline constexpr const char* level = "level";
         inline constexpr const char* pan   = "pan";
         inline constexpr const char* keyTrack = "keytrack";

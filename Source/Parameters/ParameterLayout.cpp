@@ -58,6 +58,14 @@ namespace
         return (c > 0 ? "+" : "") + juce::String (c) + " ct";
     }
 
+    /** Sync reads as a ratio, because that is what the ear hears. */
+    juce::String syncRatioToText (float v, int)
+    {
+        if (v < 0.005f)
+            return "off";
+        return juce::String (1.0f + v * 7.0f, 2) + "x";
+    }
+
     juce::String panToText (float v, int)
     {
         if (std::abs (v) < 0.005f)
@@ -138,6 +146,12 @@ namespace
             makeID (pid::osc (slot, modAmt)), "Osc " + n + " Mod",
             linearRange (0.0f, 1.0f), 0.0f,
             juce::AudioParameterFloatAttributes().withStringFromValueFunction (percentToText)));
+
+        // Hard sync ratio, 1x at zero up to 8x. Analog slots only.
+        group->addChild (std::make_unique<FloatParam> (
+            makeID (pid::osc (slot, syncAmount)), "Osc " + n + " Sync",
+            linearRange (0.0f, 1.0f), 0.0f,
+            juce::AudioParameterFloatAttributes().withStringFromValueFunction (syncRatioToText)));
 
         group->addChild (std::make_unique<FloatParam> (
             makeID (pid::osc (slot, level)), "Osc " + n + " Level",

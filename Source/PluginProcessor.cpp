@@ -89,6 +89,7 @@ void VoidSynthProcessor::cacheParameterPointers()
         p.fine      = raw (pid::osc (i, fine));
         p.shape     = raw (pid::osc (i, shape));
         p.modAmount = raw (pid::osc (i, modAmt));
+        p.sync      = raw (pid::osc (i, syncAmount));
         p.level     = raw (pid::osc (i, level));
         p.pan       = raw (pid::osc (i, pan));
         p.keyTrack  = raw (pid::osc (i, keyTrack));
@@ -213,6 +214,7 @@ void VoidSynthProcessor::updateSnapshot (double bpm)
         o.fineCents = toFloat (p.fine);
         o.shape     = toFloat (p.shape);
         o.modAmount = toFloat (p.modAmount);
+        o.sync      = toFloat (p.sync);
         o.level     = toFloat (p.level);
         o.pan       = toFloat (p.pan);
         o.keyTrack  = toBool (p.keyTrack);

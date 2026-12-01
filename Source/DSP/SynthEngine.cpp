@@ -267,10 +267,23 @@ void SynthEngine::handleMidiMessage (const juce::MidiMessage& message)
 
 void SynthEngine::applySequencerEvent (const StepSequencer::Event& event)
 {
-    if (event.isNoteOn)
-        engineNoteOn (event.note, event.velocity);
-    else
-        releaseVoicesForNote (event.note);
+    switch (event.type)
+    {
+        case StepSequencer::Event::Type::stepAdvance:
+            // Applied between render segments, so the lanes step exactly where
+            // the sequencer says they do.
+            sharedMod.seqCurve = event.curve;
+            sharedMod.seqVelocity = event.stepVelocity;
+            break;
+
+        case StepSequencer::Event::Type::noteOn:
+            engineNoteOn (event.note, event.velocity);
+            break;
+
+        case StepSequencer::Event::Type::noteOff:
+            releaseVoicesForNote (event.note);
+            break;
+    }
 }
 
 // ---------------------------------------------------------------------------
@@ -295,9 +308,6 @@ void SynthEngine::renderVoices (int startSample, int numSamples)
         lfo2SampleCounter -= kControlBlockSize;
         sharedMod.lfo2 = lfo2.process();
     }
-
-    sharedMod.seqCurve = seq.getCurrentCurve();
-    sharedMod.seqVelocity = seq.getCurrentVelocity();
 
     auto* left = renderBuffer.getWritePointer (0);
     auto* right = renderBuffer.getWritePointer (1);
@@ -344,6 +354,13 @@ void SynthEngine::processBlock (juce::AudioBuffer<float>& output, juce::MidiBuff
         renderBuffer.setSize (2, numSamples, false, false, true);
 
     renderBuffer.clear (0, numSamples);
+
+    // With the sequencer off, its lanes are not a held value — they are absent.
+    if (! seq.isEnabled())
+    {
+        sharedMod.seqCurve = 0.0f;
+        sharedMod.seqVelocity = 0.0f;
+    }
 
     // Global modulation only sees sources that exist outside a voice; this is
     // what lets the matrix drive the global LFO's own rate.

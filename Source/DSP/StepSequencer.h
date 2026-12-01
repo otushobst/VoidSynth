@@ -31,11 +31,18 @@ public:
 
     struct Event
     {
+        /** `stepAdvance` carries no note. It exists so the curve and velocity
+            lanes change at the exact sample the step changes, including on
+            muted steps — those lanes are modulation in their own right. */
+        enum class Type { stepAdvance, noteOn, noteOff };
+
+        Type  type = Type::stepAdvance;
         int   sampleOffset = 0;
-        bool  isNoteOn = false;
         int   note = 60;
         float velocity = 0.8f;
         int   stepIndex = 0;
+        float curve = 0.0f;         // curve lane of stepIndex, -1..1
+        float stepVelocity = 0.8f;  // velocity lane of stepIndex, 0..1
     };
 
     void prepare (double sampleRate);

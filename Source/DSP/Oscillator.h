@@ -19,6 +19,7 @@ struct OscSettings
     double  frequency = 440.0;  // Hz, includes every pitch contribution
     float   shape     = 0.5f;   // 0..1  pulse width / detune / ratio / colour
     float   modAmount = 0.0f;   // 0..1  sub level / stack mix / FM index / density
+    float   sync      = 0.0f;   // 0..1  hard sync ratio, 1x .. 8x (Analog only)
 };
 
 /** One oscillator slot. The slot can be any of the OscType flavours and can
@@ -37,12 +38,20 @@ public:
 
 private:
     float renderAnalog (const OscSettings& s) noexcept;
+    float renderFree   (const OscSettings& s, double dt) noexcept;
+    float renderSynced (const OscSettings& s, double dt) noexcept;
+    float renderSub    (double dt, float amount) noexcept;
     float renderMulti  (const OscSettings& s) noexcept;
     float renderFM     (const OscSettings& s) noexcept;
     float renderNoise  (const OscSettings& s) noexcept;
 
     float renderWave (OscWave wave, double phase, double dt,
-                      float pulseWidth, float& triState) noexcept;
+                      float pulseWidth, float& triState,
+                      bool correctWrap = true) noexcept;
+
+    /** Raw waveform value with no band-limiting, used only to measure the size
+        of a hard-sync step. */
+    static float naiveWaveValue (OscWave wave, double phase, float pulseWidth) noexcept;
 
     static constexpr int kMultiVoices = 7;
 
@@ -54,7 +63,10 @@ private:
     double phase = 0.0;
     double subPhase = 0.0;
     float  triState = 0.0f;
-    float  subTriState = 0.0f;
+
+    // hard sync: `phase` is the slave, reset by the master at the base pitch
+    double masterPhase = 0.0;
+    float  pendingSyncBlep = 0.0f;
 
     // multi osc
     std::array<double, kMultiVoices> multiPhase {};

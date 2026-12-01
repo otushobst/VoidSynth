@@ -15,16 +15,23 @@ Windows, macOS (universal) a Linux.
 
 ### Oscilátory — 3 sloty, každý libovolného typu
 
-| Typ | Shape | Mod |
-|---|---|---|
-| **Analog** | pulse width | úroveň sub-oscilátoru (čtverec, −1 okt.) |
-| **Multi Osc** | rozladění 7-hlasého stacku | mix středu / stran |
-| **FM Pair** | poměr modulátoru (kvantovaný) | index FM (0–8 rad) |
-| **Noise** | barva (pink → white) | hustota (sample & hold) |
+| Typ | Shape | Mod | Sync |
+|---|---|---|---|
+| **Analog** | pulse width | úroveň sub-oscilátoru (čtverec, −1 okt.) | hard sync 1× – 8× |
+| **Multi Osc** | rozladění 7-hlasého stacku | mix středu / stran | — |
+| **FM Pair** | poměr modulátoru (kvantovaný) | index FM (0–8 rad) | — |
+| **Noise** | barva (pink → white) | hustota (sample & hold) | — |
 
 Pily, čtverce a pulsy jsou band-limited přes **PolyBLEP**; trojúhelník se získává
 integrací korigovaného čtverce. Každý slot má oktávu, půltóny, fine (centy),
 úroveň, pan a vypínatelný keyboard tracking.
+
+**Hard sync** je band-limited bez latence: oscilátor se o jeden sample dopředu
+podívá, jestli master v příštím kroku projde nulou, spočítá skutečnou velikost
+skoku z hodnot vlny před a po resetu a dvoubodové BLEP residuum rozloží mezi
+tento a následující sample. Na samplu po resetu se zároveň potlačí běžná
+wrap-korekce, která by jinak opravovala skok, co se nestal. Trojúhelník sync
+nekoriguje — jde z integrátoru, takže reset mu mění sklon, ne hodnotu.
 
 ### Filtry — 2 sloty, sériově nebo paralelně
 
@@ -45,13 +52,16 @@ oscilátorů něco znamenal.
   samotné množství (klasický Thor trik: mod wheel na hloubku vibrata)
 - 16 zdrojů (LFO, obálky, velocity, key track, wheel, bend, aftertouch,
   expression, seq curve, seq velocity, note random, constant)
-- 25 cílů (pitch, shape, mod a level všech oscilátorů, cutoff / rezonance /
-  drive obou filtrů, balance, amp, pan, rychlosti obou LFO)
+- 28 cílů (pitch, shape, mod, sync a level všech oscilátorů, cutoff /
+  rezonance / drive obou filtrů, balance, amp, pan, rychlosti obou LFO)
 
 ### Sekvencer — 16 kroků
 
 Nota (±24 půltónů), velocity, délka gate (>100 % = ligatura) a **curve**, která
-na nic nehraje — publikuje se do mod matice.
+na nic nehraje — publikuje se do mod matice. Curve a velocity lane se mění
+přesně na tom samplu, kde se mění krok (sekvencer je nese jako součást eventu),
+a běží i na vypnutých krocích — jsou to samostatné modulační dráhy, ne vedlejší
+produkt noty.
 
 Režimy: **Off** / **Run** (zamkne se na transport hostitele a pak běží na
 double akumulátoru, takže nedrift) / **Key Trigger** (start a transpozice
@@ -101,7 +111,7 @@ každém pushi a nahraje je jako artifacts.
 ```
 Source/
   Parameters/   ParamIDs.h – enumy, choice listy a generátory ID
-                ParameterLayout.cpp – celý parametrový strom (~190 parametrů)
+                ParameterLayout.cpp – celý parametrový strom (~193 parametrů)
   DSP/          DSPUtils.h – PolyBLEP/BLAMP, fast sin, šum, vyhlazování
                 Oscillator, LadderFilter, StateVariableFilter, CombFilter,
                 FilterSlot, Envelope, LFO, ModMatrix, StepSequencer,
@@ -132,16 +142,17 @@ Tři odstíny kódují tok signálu, nic jiného v panelu barevné není:
 
 ## Co zatím chybí (milník 2+)
 
-- **Hard sync oscilátorů** — udělá se až s korektní BLEP korekcí na sync
-  diskontinuitě; `mod` knob u Analogu proto zatím dělá sub-oscilátor
 - **Wavetable a Phase Mod** oscilátorové typy
 - **Formant filtr**
 - Globální obálka a třetí (globální) filtr jako v Thoru
 - Unison / spread na úrovni hlasu
 - Delay a chorus na výstupu
 - Správa presetů (zatím jen stav pluginu v projektu hostitele)
-- Curve lane sekvenceru se do mod matice propisuje s granularitou jednoho
-  render segmentu, ne per sample
+- Sync u trojúhelníku zůstává nekorigovaný (slope diskontinuita by chtěla
+  polyBLAMP, ne polyBLEP)
+- Při velmi malém sync amount, kdy master a slave padnou do stejného samplu,
+  zůstává malá reziduální chyba — dvoubodové polyBLEP neumí dvě diskontinuity
+  v jednom samplu, chtělo by to obecnější akumulátor
 
 ---
 

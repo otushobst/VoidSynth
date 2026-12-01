@@ -32,6 +32,7 @@ OscillatorPanel::OscillatorPanel (APVTS& state, int slotIndex)
       modKnob    (state, pid::osc (slotIndex, pid::oscParam::modAmt), "Mod", getAccent()),
       levelKnob  (state, pid::osc (slotIndex, pid::oscParam::level),  "Level", getAccent()),
       panKnob    (state, pid::osc (slotIndex, pid::oscParam::pan),    "Pan", getAccent(), KnobControl::Size::small),
+      syncKnob   (state, pid::osc (slotIndex, pid::oscParam::syncAmount), "Sync", getAccent(), KnobControl::Size::small),
       keyTrackToggle (state, pid::osc (slotIndex, pid::oscParam::keyTrack), "Kbd", getAccent())
 {
     addPowerLed (state, pid::osc (slotIndex, pid::oscParam::on));
@@ -45,6 +46,7 @@ OscillatorPanel::OscillatorPanel (APVTS& state, int slotIndex)
     addAndMakeVisible (modKnob);
     addAndMakeVisible (levelKnob);
     addAndMakeVisible (panKnob);
+    addAndMakeVisible (syncKnob);
     addAndMakeVisible (keyTrackToggle);
 
     if (auto* typeParameter = state.getParameter (pid::osc (slotIndex, pid::oscParam::type)))
@@ -64,10 +66,10 @@ void OscillatorPanel::applyType (int typeIndex)
     shapeKnob.setLabelText (kLabelsForType[index].shape);
     modKnob.setLabelText (kLabelsForType[index].mod);
 
-    // Noise has no waveform to pick, so the row goes away rather than sitting
-    // there doing nothing.
-    const bool showWaves = (OscType) index != OscType::noise;
-    waveStrip.setVisible (showWaves);
+    // Noise has no waveform to pick and only the Analog slot can hard sync, so
+    // those controls go away rather than sitting there doing nothing.
+    waveStrip.setVisible ((OscType) index != OscType::noise);
+    syncKnob.setVisible ((OscType) index == OscType::analog);
 }
 
 void OscillatorPanel::layoutContent (juce::Rectangle<int> area)
@@ -105,9 +107,13 @@ void OscillatorPanel::layoutContent (juce::Rectangle<int> area)
     area.removeFromTop (4);
 
     auto bottom = area.removeFromTop (KnobControl::preferredHeight (KnobControl::Size::small));
-    panKnob.setBounds (bottom.removeFromLeft (bottom.getWidth() / 3).withTrimmedRight (2));
-    keyTrackToggle.setBounds (bottom.removeFromRight (juce::jmin (74, bottom.getWidth()))
-                                   .withSizeKeepingCentre (juce::jmin (74, bottom.getWidth()), 22));
+    const int third = bottom.getWidth() / 3;
+
+    panKnob.setBounds (bottom.removeFromLeft (third).withTrimmedRight (2));
+    syncKnob.setBounds (bottom.removeFromLeft (third).withTrimmedRight (2));
+
+    const int toggleWidth = juce::jmin (74, bottom.getWidth());
+    keyTrackToggle.setBounds (bottom.withSizeKeepingCentre (toggleWidth, 22));
 }
 
 } // namespace vs::gui
