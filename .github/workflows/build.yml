@@ -1,0 +1,86 @@
+name: Build
+
+on:
+  push:
+    branches: [ main, master, develop ]
+    tags: [ 'v*' ]
+  pull_request:
+  workflow_dispatch:
+
+env:
+  BUILD_TYPE: Release
+
+jobs:
+  build:
+    name: ${{ matrix.name }}
+    runs-on: ${{ matrix.os }}
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - name: Windows
+            os: windows-latest
+            artifact: VoidSynth-Windows
+          - name: macOS
+            os: macos-latest
+            artifact: VoidSynth-macOS
+          - name: Linux
+            os: ubuntu-latest
+            artifact: VoidSynth-Linux
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Install Linux dependencies
+        if: runner.os == 'Linux'
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends \
+            libasound2-dev libjack-jackd2-dev libfreetype-dev libfontconfig1-dev \
+            libx11-dev libxcomposite-dev libxcursor-dev libxext-dev libxinerama-dev \
+            libxrandr-dev libxrender-dev libglu1-mesa-dev mesa-common-dev \
+            libcurl4-openssl-dev ninja-build
+
+      - name: Cache JUCE checkout
+        uses: actions/cache@v4
+        with:
+          path: build/_deps
+          key: ${{ runner.os }}-juce-${{ hashFiles('CMakeLists.txt') }}
+          restore-keys: ${{ runner.os }}-juce-
+
+      - name: Configure
+        run: cmake -B build -DCMAKE_BUILD_TYPE=${{ env.BUILD_TYPE }}
+
+      - name: Build
+        run: cmake --build build --config ${{ env.BUILD_TYPE }} --parallel 4
+
+      - name: Collect artefacts (Windows)
+        if: runner.os == 'Windows'
+        shell: bash
+        run: |
+          mkdir -p dist
+          cp -r "build/VoidSynth_artefacts/${BUILD_TYPE}/VST3/VoidSynth.vst3" dist/
+          cp -r "build/VoidSynth_artefacts/${BUILD_TYPE}/Standalone/VoidSynth.exe" dist/
+
+      - name: Collect artefacts (macOS)
+        if: runner.os == 'macOS'
+        run: |
+          mkdir -p dist
+          cp -R "build/VoidSynth_artefacts/${BUILD_TYPE}/VST3/VoidSynth.vst3" dist/
+          cp -R "build/VoidSynth_artefacts/${BUILD_TYPE}/AU/VoidSynth.component" dist/
+          cp -R "build/VoidSynth_artefacts/${BUILD_TYPE}/Standalone/VoidSynth.app" dist/
+
+      - name: Collect artefacts (Linux)
+        if: runner.os == 'Linux'
+        run: |
+          mkdir -p dist
+          cp -r "build/VoidSynth_artefacts/${BUILD_TYPE}/VST3/VoidSynth.vst3" dist/
+          cp -r "build/VoidSynth_artefacts/${BUILD_TYPE}/Standalone/VoidSynth" dist/
+
+      - name: Upload
+        uses: actions/upload-artifact@v4
+        with:
+          name: ${{ matrix.artifact }}
+          path: dist/
+          if-no-files-found: error

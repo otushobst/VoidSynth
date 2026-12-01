@@ -1,0 +1,32 @@
+build/
+build-*/
+out/
+cmake-build-*/
+_deps/
+
+# IDE / editor
+.vs/
+.vscode/
+.idea/
+*.user
+*.suo
+CMakeSettings.json
+CMakeUserPresets.json
+
+# OS
+.DS_Store
+Thumbs.db
+
+# Binaries / artifacts
+*.vst3
+*.component
+*.exe
+*.dll
+*.dylib
+*.so
+*.o
+*.obj
+*.a
+*.lib
+*.pdb
+*.ilk
