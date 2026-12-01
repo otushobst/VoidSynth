@@ -1,4 +1,6 @@
 #include "PluginEditor.h"
+#include <initializer_list>
+#include <vector>
 
 namespace vs
 {
@@ -17,11 +19,34 @@ namespace
     constexpr int kFilterRowHeight = 256;
     constexpr int kFooterHeight = 26;
 
-    /** Lays components out as equal columns with a gap between them. */
-    void layoutColumns (juce::Rectangle<int> area, const juce::Array<juce::Component*>& items,
+    /** Lays components out as equal columns with a gap between them.
+
+        The element type is fixed to Component* so a braced list of differently
+        typed panels converts on the way in. */
+    void layoutColumns (juce::Rectangle<int> area, std::initializer_list<juce::Component*> items,
                         int gap = kGap)
     {
-        const int count = items.size();
+        const int count = (int) items.size();
+        if (count == 0)
+            return;
+
+        const int totalGap = gap * (count - 1);
+        const float width = (float) (area.getWidth() - totalGap) / (float) count;
+        int i = 0;
+
+        for (auto* item : items)
+        {
+            const int x = area.getX() + juce::roundToInt ((float) i * (width + (float) gap));
+            item->setBounds (x, area.getY(), juce::roundToInt (width), area.getHeight());
+            ++i;
+        }
+    }
+
+    /** Same geometry, for a run-time list of panels. */
+    void layoutColumns (juce::Rectangle<int> area, const std::vector<juce::Component*>& items,
+                        int gap = kGap)
+    {
+        const int count = (int) items.size();
         if (count == 0)
             return;
 
@@ -31,7 +56,7 @@ namespace
         for (int i = 0; i < count; ++i)
         {
             const int x = area.getX() + juce::roundToInt ((float) i * (width + (float) gap));
-            items[i]->setBounds (x, area.getY(), juce::roundToInt (width), area.getHeight());
+            items[(size_t) i]->setBounds (x, area.getY(), juce::roundToInt (width), area.getHeight());
         }
     }
 }
@@ -193,8 +218,10 @@ VoidSynthEditor::Content::Content (VoidSynthProcessor& processorToUse)
       voicePanel (processorToUse.getValueTreeState()),
       modulationTab (processorToUse.getValueTreeState()),
       matrixTab (processorToUse.getValueTreeState()),
+      // Captured as a pointer by value: the closure outlives this constructor,
+      // so it must not hold a reference to the parameter.
       sequencerTab (processorToUse.getValueTreeState(),
-                    [&processorToUse] { return processorToUse.getCurrentSequencerStep(); })
+                    [owner = &processorToUse] { return owner->getCurrentSequencerStep(); })
 {
     auto& state = processorToUse.getValueTreeState();
 
@@ -243,9 +270,9 @@ void VoidSynthEditor::Content::resized()
     area.removeFromTop (kGap);
 
     {
-        juce::Array<juce::Component*> columns;
+        std::vector<juce::Component*> columns;
         for (auto* panel : oscPanels)
-            columns.add (panel);
+            columns.push_back (panel);
 
         layoutColumns (area.removeFromTop (kOscRowHeight), columns);
     }
@@ -253,10 +280,10 @@ void VoidSynthEditor::Content::resized()
     area.removeFromTop (kGap);
 
     {
-        juce::Array<juce::Component*> columns;
+        std::vector<juce::Component*> columns;
         for (auto* panel : filterPanels)
-            columns.add (panel);
-        columns.add (&voicePanel);
+            columns.push_back (panel);
+        columns.push_back (&voicePanel);
 
         layoutColumns (area.removeFromTop (kFilterRowHeight), columns);
     }

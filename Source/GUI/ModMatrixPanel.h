@@ -1,6 +1,8 @@
 #pragma once
 
 #include "GUI/Widgets.h"
+#include <memory>
+#include <vector>
 
 namespace vs::gui
 {

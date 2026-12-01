@@ -10,6 +10,7 @@
 #include "GUI/ModMatrixPanel.h"
 #include "GUI/SequencerPanel.h"
 #include "GUI/GlobalPanel.h"
+#include <memory>
 
 namespace vs
 {
