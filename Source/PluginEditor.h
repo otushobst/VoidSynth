@@ -1,6 +1,7 @@
 #pragma once
 
 #include <juce_audio_processors/juce_audio_processors.h>
+#include <juce_audio_utils/juce_audio_utils.h>   // MidiKeyboardComponent
 #include "PluginProcessor.h"
 #include "GUI/VoidLookAndFeel.h"
 #include "GUI/Widgets.h"
