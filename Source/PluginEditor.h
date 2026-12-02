@@ -65,19 +65,24 @@ public:
     void resized() override;
 
     static constexpr int designWidth = 1180;
-    static constexpr int designHeight = 1030;
+    static constexpr int panelHeight = 1030;
+
+    /** Extra height for the on-screen keyboard, which only the standalone
+        build shows — a plugin already has the host's keyboard. */
+    static constexpr int keyboardStripHeight = 66;
 
 private:
     class Content final : public juce::Component
     {
     public:
-        Content (VoidSynthProcessor& processor);
+        Content (VoidSynthProcessor& processor, bool withKeyboard);
 
         void paint (juce::Graphics&) override;
         void resized() override;
 
     private:
         HeaderBar header;
+        std::unique_ptr<juce::MidiKeyboardComponent> keyboard;
         juce::OwnedArray<gui::OscillatorPanel> oscPanels;
         juce::OwnedArray<gui::FilterPanel> filterPanels;
         gui::VoicePanel voicePanel;
@@ -89,6 +94,8 @@ private:
 
         juce::Label footerLabel;
     };
+
+    int designHeight = panelHeight;
 
     // The look and feel has to be installed before any child widget is built,
     // so the content is created in the constructor body rather than inline.

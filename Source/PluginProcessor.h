@@ -43,6 +43,11 @@ public:
     // --- editor access ---------------------------------------------------
     juce::AudioProcessorValueTreeState& getValueTreeState() noexcept { return apvts; }
 
+    /** Shared with the editor's on-screen keyboard. Notes clicked there are
+        merged into the incoming MIDI stream, which is the only way to play the
+        standalone build without a controller attached. */
+    juce::MidiKeyboardState& getKeyboardState() noexcept { return keyboardState; }
+
     /** Current sequencer step, for the GUI playhead. -1 when not running. */
     int getCurrentSequencerStep() const noexcept { return displayStep.load(); }
     int getActiveVoiceCount() const noexcept     { return displayVoices.load(); }
@@ -140,6 +145,7 @@ private:
 
     juce::AudioProcessorValueTreeState apvts;
     SynthEngine engine;
+    juce::MidiKeyboardState keyboardState;
 
     GlobalPointers  globalPointers;
     EnvPointers     ampEnvPointers, filterEnvPointers, modEnvPointers;

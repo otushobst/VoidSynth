@@ -280,6 +280,10 @@ void VoidSynthProcessor::processBlock (juce::AudioBuffer<float>& buffer, juce::M
 {
     juce::ScopedNoDenormals noDenormals;
 
+    // Notes played on the editor's keyboard join the host's MIDI before the
+    // engine reads it, so they go through exactly the same path.
+    keyboardState.processNextMidiBuffer (midi, 0, buffer.getNumSamples(), true);
+
     double bpm = 120.0;
     double ppqPosition = 0.0;
     bool transportPlaying = false;

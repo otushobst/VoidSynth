@@ -213,7 +213,7 @@ void ModulationTab::resized()
 // Content
 // ---------------------------------------------------------------------------
 
-VoidSynthEditor::Content::Content (VoidSynthProcessor& processorToUse)
+VoidSynthEditor::Content::Content (VoidSynthProcessor& processorToUse, bool withKeyboard)
     : header (processorToUse),
       voicePanel (processorToUse.getValueTreeState()),
       modulationTab (processorToUse.getValueTreeState()),
@@ -248,6 +248,31 @@ VoidSynthEditor::Content::Content (VoidSynthProcessor& processorToUse)
                          "  \xe2\x86\x92  Shaper  \xe2\x86\x92  Amp",
                          juce::dontSendNotification);
     addAndMakeVisible (footerLabel);
+
+    if (withKeyboard)
+    {
+        keyboard = std::make_unique<juce::MidiKeyboardComponent> (
+            processorToUse.getKeyboardState(),
+            juce::MidiKeyboardComponent::horizontalKeyboard);
+
+        keyboard->setKeyWidth (22.0f);
+        keyboard->setAvailableRange (24, 108);   // C1 .. C8
+        keyboard->setLowestVisibleKey (36);      // opens on C2
+        keyboard->setScrollButtonsVisible (true);
+        keyboard->setOctaveForMiddleC (4);
+
+        using KB = juce::MidiKeyboardComponent;
+        keyboard->setColour (KB::whiteNoteColourId,           juce::Colour (0xffc8d3d7));
+        keyboard->setColour (KB::blackNoteColourId,           juce::Colour (0xff10171a));
+        keyboard->setColour (KB::keySeparatorLineColourId,    juce::Colour (0xff000000));
+        keyboard->setColour (KB::mouseOverKeyOverlayColourId, juce::Colour (colours::source).withAlpha (0.35f));
+        keyboard->setColour (KB::keyDownOverlayColourId,      juce::Colour (colours::source).withAlpha (0.75f));
+        keyboard->setColour (KB::textLabelColourId,           juce::Colour (0xff5a686e));
+
+        // Lets the computer keyboard play notes in the standalone window.
+        keyboard->setWantsKeyboardFocus (true);
+        addAndMakeVisible (*keyboard);
+    }
 }
 
 void VoidSynthEditor::Content::paint (juce::Graphics& g)
@@ -290,6 +315,12 @@ void VoidSynthEditor::Content::resized()
 
     area.removeFromTop (kGap);
 
+    if (keyboard != nullptr)
+    {
+        keyboard->setBounds (area.removeFromBottom (VoidSynthEditor::keyboardStripHeight - kGap));
+        area.removeFromBottom (kGap);
+    }
+
     footerLabel.setBounds (area.removeFromBottom (kFooterHeight));
     area.removeFromBottom (4);
 
@@ -305,7 +336,13 @@ VoidSynthEditor::VoidSynthEditor (VoidSynthProcessor& processorToUse)
 {
     setLookAndFeel (&lookAndFeel);
 
-    content = std::make_unique<Content> (processorToUse);
+    // Only the standalone needs its own keyboard; inside a host you already
+    // have one, and the strip would just eat panel space.
+    const bool withKeyboard = processorToUse.wrapperType
+                                == juce::AudioProcessor::wrapperType_Standalone;
+    designHeight = panelHeight + (withKeyboard ? keyboardStripHeight : 0);
+
+    content = std::make_unique<Content> (processorToUse, withKeyboard);
     content->setSize (designWidth, designHeight);
     addAndMakeVisible (*content);
 

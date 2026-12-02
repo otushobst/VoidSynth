@@ -104,6 +104,21 @@ Artefakty skončí v `build/VoidSynth_artefacts/Release/`:
 GitHub Actions (`.github/workflows/build.yml`) staví všechny tři platformy při
 každém pushi a nahraje je jako artifacts.
 
+### Standalone
+
+Standalone je plnohodnotná aplikace, ne jen testovací wrapper — spustíš ji
+rovnou z artifactu, nic se neinstaluje. Výběr audio a MIDI zařízení je
+v nabídce **Options → Audio/MIDI Settings**, nastavení si pamatuje.
+
+Protože bez MIDI kontroleru na syntezátor nezahraješ, **standalone build má
+vespod klávesnici na obrazovce** (C1–C8, rolovatelná, hraje i z počítačové
+klávesnice, když na ni klikneš). V pluginu se nezobrazuje — v hostiteli už
+klávesnici máš a strip by jen bral místo. Noty z ní se slučují do příchozího
+MIDI ještě před enginem, takže jdou úplně stejnou cestou jako noty z hostitele.
+
+Standalone si nežádá o přístup k mikrofonu ani kameře (`MICROPHONE_PERMISSION_ENABLED
+FALSE`) — syntezátor nic nenahrává, takže by to na macOS byl jen zbytečný dialog.
+
 ---
 
 ## Struktura
